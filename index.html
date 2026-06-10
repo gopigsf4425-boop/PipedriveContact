@@ -318,8 +318,18 @@
         res => {
           if (res && res.data && res.data.id) {
             personId = res.data.id;
-            loaded.contacts = false;
-            loadTab('contacts');
+            const p = res.data;
+            // Render details directly from the creation response — don't re-search
+            // (Pipedrive search index may lag and return no results immediately)
+            const html = buildCard(p.name || contactEmail, [
+              { label: 'Full Name',     value: p.name || contactEmail },
+              { label: 'Company Name',  value: p.org_id ? (p.org_id.name || null) : null },
+              { label: 'Primary Email', value: p.primary_email || (p.email && p.email.length ? p.email[0].value : contactEmail) },
+              { label: 'Last Name',     value: splitLast(p.name) },
+              { label: 'Phone',         value: p.phone && p.phone.length ? p.phone[0].value : null }
+            ]);
+            loaded.contacts = true;
+            document.getElementById('contacts-content').innerHTML = contextChip() + html;
           } else {
             document.getElementById('cf-msg').innerHTML = '<span style="color:#ea4335">Create failed. Try again.</span>';
             btn.disabled = false; btn.textContent = 'Create';
