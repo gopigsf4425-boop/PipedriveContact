@@ -184,26 +184,25 @@
       }
     }
 
-    // ── Get contact.name via client.get() ────────────────────────────────────
-    // BoldDesk contact object contains emailId and name fields
+    // ── Get contact details via client.get('contact') ────────────────────────
+    // BoldDesk contact object: emailId, contactDisplayName, contactName, etc.
     function getContactAndLoad() {
-      client.get('contact.name').then(
+      client.get('contact').then(
         data => {
           if (typeof data === 'object' && data !== null) {
             contactEmail = data.emailId || data.email || data.email_address || '';
-            contactName  = data.name    || data.display_name || contactEmail;
+            contactName  = data.contactDisplayName || data.contactName || data.name || contactEmail;
           } else {
-            // If plain string returned, treat as email
-            contactEmail = String(data);
+            contactEmail = String(data || '');
             contactName  = contactEmail;
           }
-          console.log('contact.name =>', data, '| email:', contactEmail);
+          console.log('contact =>', data, '| email:', contactEmail, '| name:', contactName);
           setStatus(true, 'Contact: ' + (contactName || contactEmail));
           loaded.contacts = false;
           loadTab('contacts');
         },
         err => {
-          setStatus(false, 'Could not get contact.name');
+          setStatus(false, 'Could not get contact');
           showError('contacts-content',
             'Could not retrieve contact: ' + (err && err.message ? err.message : String(err)) +
             '<br><button class="retry-btn" onclick="getContactAndLoad()">Retry</button>');
@@ -258,15 +257,16 @@
           const items = safeItems(response);
           if (!items.length) {
             personId = null;
+            // Contact not in Pipedrive — show only the create button
             document.getElementById('contacts-content').innerHTML =
               contextChip() +
-              '<div class="not-found-bar"><span class="nf-icon">&#9432;</span> No contact found</div>' +
               '<button class="create-btn" onclick="showCreateContactForm()">+ Create Contact</button>' +
               '<div id="create-contact-form"></div>';
             return;
           }
           const p = items[0].item || items[0];
           personId = p.id;
+          // Contact found — show details only, no create option
           const html = items.map(item => {
             const person = item.item || item;
             return buildCard(person.name || contactEmail, [
